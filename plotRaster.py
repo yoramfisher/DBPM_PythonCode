@@ -12,24 +12,36 @@ import sys
 #
 
 MAX_CLIP_VAL = 1.0
-SHOW_THE_STREETS = 1
-
+SHOW_THE_STREETS = 0
+CHAN1_ONLY = True
 
 tz = timezone("EST")
 dt = datetime.now(tz)
 dtfor = (dt.strftime("%Y_%m_%d_%H-%M-%S"))
 
-cwd = os.getcwd()
+cwd = os.getcwd() + "\\txts\\"   # Yf New 4/11/25
+
+
 def plot_Raster(dSN,volts, tMax=None):
-	f = np.loadtxt(cwd + "/raster"+ str(volts) +".txt", dtype = float,comments="%", delimiter=None, skiprows = 5)
-       
-	Ztot =  np.abs((np.array(f[:,2]) + np.array(f[:,3]) + np.array(f[:,4]) + np.array(f[:,5])))
-	Zmax = (np.array(f[:,2]) + np.array(f[:,3]) + np.array(f[:,4]) + np.array(f[:,5])) # np.max(Ztot)
+	f = np.loadtxt(cwd + "raster"+ str(volts) +".txt", dtype = float,comments="%", delimiter=None, skiprows = 5)
+
+	if CHAN1_ONLY:
+		Ztot =  np.abs(np.array(f[:,2])  )
+		#Ztot =  -1*np.array(f[:,2])  
+		#Ztot =  1+ np.sign(np.array(f[:,2]) )
+		Zmax = (np.array(f[:,2])) # np.max(Ztot)
+		# tMax = -Zmax # noralize to ch2 only
+
+
+	else:
+
+		Ztot =  np.abs((np.array(f[:,2]) + np.array(f[:,3]) + np.array(f[:,4]) + np.array(f[:,5])))
+		Zmax = (np.array(f[:,2]) + np.array(f[:,3]) + np.array(f[:,4]) + np.array(f[:,5])) # np.max(Ztot)
 
 # Load data from CSV
 #dat = np.genfromtxt(r"raster.txt", dtype = float,comments="%", delimiter=None)
 	fMax = np.max(np.abs(f[:,2:5]))
-	if tMax != None:
+	if tMax is not  None:
 		fMax = tMax
 
 
@@ -96,7 +108,7 @@ def plot_Raster(dSN,volts, tMax=None):
 # Create the contour plot
 	# The 40 volt supply is negative. Settingit to 0, result in +20v across the sensor
 	# Setting it to "40", results in -20V across the sensor. 
-	actVolts = (float(volts) - 20) * (-1) 
+	actVolts =  (float(volts) - 20) * (-1) 
 	##plt.contourf(xi, yi, zi, 15, cmap=plt.cm.viridis, robust = True)
 	#plt.contourf(xi, yi, zi, 15, cmap=plt.cm.viridis, vmin=0, vmax=MAX_CLIP_VAL, extend='neither')
 	plt.contourf(xi, yi, zic, 15, cmap=plt.cm.viridis )
@@ -109,6 +121,9 @@ def plot_Raster(dSN,volts, tMax=None):
 	rpltName = "#RasterScan_SN" + dSN +"_" + str(actVolts) + ".jpg"
 	plt.savefig(str(rpltName))
 
+
+	
+
 	plt.show()
 	plt.close()
 	return fMax
@@ -116,11 +131,31 @@ def plot_Raster(dSN,volts, tMax=None):
 
 
 if __name__ == "__main__":
+	bias1 = 40.0
+	bias2 = 0.0
+	snum = 0
+	if len(sys.argv) == 1:
+		snum = "56"
+		bias1 = 40.0
+		bias2 = 0.0
+		#plot_Raster(snum,0.0)# "Positive" Bias
+		#sys.exit()
+
+
 	if len( sys.argv) >= 2:
 		snum = sys.argv[1]
-		fmax = plot_Raster(snum,0.0) # "Positive" Bias
-		plot_Raster(snum,40.0, fmax)# "Negative" Bias
-	else:
-		print("Usage: plotRaster.py <sernum>")
 
+	if snum == 0:
+		print("Usage: plotRaster.py <sernum>")
+		sys.exit(-1)
+
+
+	# YF Swap the two for #1491
+	if 1: # swap
+		fmax = plot_Raster(snum,bias1) # "Negative" Bias
+		plot_Raster(snum,bias2, fmax)# "Positive" Bias
+	else:
+		fmax = plot_Raster(snum,bias2) # "Positive" Bias
+		plot_Raster(snum,bias1, fmax)# "Negative" Bias
+	
 

@@ -37,7 +37,7 @@ class STScanner:
         self.iniFile = ("config/T4UParsPD.ini")
         self.controller = controller   # the Controller class defined in amos.py
         self.verbose = verbose      
-        self.scantype = kScanTypeRaster # 2 = Serpentine, 2 = Raster 
+        self.scantype = kScanTypeRaster # 1 = Serpentine, 2 = Raster 
         # scantype not be be confused with scanType a string one of: "-hscan", "-vscan,  "-zscan", ... 
 
        
@@ -51,7 +51,8 @@ class STScanner:
         self.centerY = ini.loc[0,"y"]
         
         self.width = ini.loc[0,"width"]
-        self.N_samples = ini.loc[0,"precision"]
+        self.height = ini.loc[0,"height"]
+        self.stepSize = ini.loc[0,"stepSize"]
         self.Vsupply = ini.loc[0,"s1v"]
 
 
@@ -63,10 +64,10 @@ class STScanner:
     
         self.startx = self.centerX  - (self.width/2.0)
         self.endx   = self.centerX  + (self.width/2.0)
-        self.starty = self.centerY  - (self.width/2.0)
-        self.endy   = self.centerY  + (self.width/2.0)
-        self.stepx  = (self.endx - self.startx) / self.N_samples
-        self.stepy  = (self.endy - self.starty) / self.N_samples
+        self.starty = self.centerY  - (self.height/2.0)
+        self.endy   = self.centerY  + (self.height/2.0)
+        self.stepx  = self.stepSize/1000
+        self.stepy  = self.stepSize/1000
 
         # the following are used with option -zscan only
         # z scan parameters
@@ -186,7 +187,8 @@ class STScanner:
 
 
             x += self.stepx
-            if x+ self.stepx > self.endx:
+            ## YF 4/11/25 if x+ self.stepx > self.endx:
+            if x  > self.endx:
                 if self.scantype == kScanTypeSerpentine:
                     self.stepx = -self.stepx
                     x += self.stepx
@@ -303,16 +305,16 @@ class STScanner:
         
         self.initVal()
         scanType  = self.controller.cmd
-        biasV = self.controller.bias1V
+        biasV = self.controller.bias
         
         # After initVal()...
         for k,v in self.controller.args.items():
             print(f"debug k = {k} v= {v}")
             if k == "startZ":
-                self.startz = v
+                self.startz = 0
 
             elif k == "endZ":
-                self.endz = v
+                self.endz = 10
 
             elif k == "stepZ":
                 self.stepz = v
@@ -330,7 +332,7 @@ class STScanner:
         if self.endz <= self.startz:
             self.endz = self.startz    
             
-        print("RasterScan 12JUN2024 V 1.3.0.  Running", scanType)
+        print(f"RasterScan 12JUN2024 V 1.3.1.  Running {scanType} with {biasV}")
         print("   press 'q' to abort ")
         
         T4U_read.send( self.controller.ser, "wr 3 0", 1) 

@@ -5,6 +5,8 @@
 # V 1.1 YF 5/17/2024
 # V 2.0 YF 6/12/2024  - Major rewrite - keep motors and T4U open 
 # V 3.0 YF 10/10/24 Use pywinauto to control the XOS Utility Software, to turn off HV after a raster is complete.
+# V 3.1 YF 7/15/26  Bug fixes.
+
 
 #  Add H, V, and R commands.
 # Write four values on one line, and remove LF so can update value w/o scrolling
@@ -16,6 +18,10 @@
 #  'V' run a vertical scan now, use the current X,Y,Z as center
 #  'R' run a raster scan now, use the current X,Y,Z as center
 #########################
+# TODO: 
+# Bug - Center value seems to change on overnight Raster scan??
+# TODO: Check that the two Raster output files are Not Readonly!   Or delete file on start of scan perhaps?
+# 
 import T4U_read
 import sys
 import moveAxis
@@ -41,8 +47,8 @@ VERBOSE = 1
 NUM_TO_AVE = 100
 
 # MAKE SURE THESE ARE SET TO ZERO FOR REAL DATA!
-TEST_WITH_DUMMY_MOTORS = 1
-TEST_WITH_DUMMY_T4U = 1
+TEST_WITH_DUMMY_MOTORS = 0
+TEST_WITH_DUMMY_T4U = 0
 
 
 USE_PYAUTOGUI = 1
@@ -127,6 +133,8 @@ class Controller(STU.IRunnable, STU.IPlottable):
         self.bias2V = float(self.ini.loc[0,"s2v"])
         self.center = [None, None, None]
         self.scanner = None
+        self.runBiasTwice = False
+        self.autoTurnOffBiasVoltage = False
         
         if TEST_WITH_DUMMY_T4U:
             self.x = 0
@@ -274,6 +282,8 @@ class Controller(STU.IRunnable, STU.IPlottable):
             elif key == 'R':
                 cmd = "-raster" 
                 moveBack = [1,1,0]   
+                self.runBiasTwice = True
+                self.autoTurnOffBiasVoltage = True
             elif key == 'Z':
                 cmd = "-zscan" 
                 moveBack = [1,0,1] 
@@ -294,12 +304,24 @@ class Controller(STU.IRunnable, STU.IPlottable):
                 if self.scanner == None:
                     self.scanner = RS.STScanner( self )
                 
+                    
                 self.scanner.scanner_ex() 
 
-            
+                if self.runBiasTwice:
+                    #self.move_to_center( moveBack)
+                    self.bias = self.bias2V
+                    self.scanner.scanner_ex()
+
+               
+
             #self.paused = False
             #self.handle_pause( self.paused)  
             self.move_to_center( moveBack)
+            if  self.autoTurnOffBiasVoltage:
+                if USE_PYAUTOGUI:
+                    print("USE_PYAUTOGUI is set. I am turning off the HV now. ")
+                    TurnOffTheHighVoltage()
+
 
         elif ( key == 'C'):
             self.write_to_config()
@@ -455,9 +477,15 @@ class Controller(STU.IRunnable, STU.IPlottable):
         if not TEST_WITH_DUMMY_T4U:
             if self.ser:
                 T4U_read.send(self.ser, "wr 3 0", 1 )
-                setas = T4U_read.send(self.ser, "rr 3", 1 )
-                print (f"GAIN:{setas}")
-                if setas != 0:
+                resp = T4U_read.send(self.ser, "rr 3", 1 )
+
+
+                if len(resp)>6:
+                    a = resp.split('>')
+                    b= a[1].split(':')
+                    
+                    print (f"GAIN:{b[0]}")
+                if int(b[0]) != 0:
                     print("Warning!  Gain is not set to zero!")
                 
             
@@ -552,8 +580,8 @@ def TurnOffTheHighVoltage():
 if __name__ == "__main__":
  
  
-    if USE_PYAUTOGUI:
-           TurnOffTheHighVoltage()
+   # if USE_PYAUTOGUI:
+           #TurnOffTheHighVoltage()
     
     iniFile = ("config/T4UParsPD.ini")
     C = Controller( iniFilename = iniFile )

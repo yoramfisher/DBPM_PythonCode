@@ -18,9 +18,10 @@ import pandas as pd
 #
 # Edit values below
 #
-startv = 0 ## -5
-endv   = 40.1
-stepv  = 0.1
+# YF 7/15/26 - was 10,30.   Sn56 is wonky, extend to -20 +20. Was step size 0.1
+startv = 00.0 ## -5
+endv   = 40.0
+stepv  = 0.5
 
 path_to_file = 'txts/bscan.txt'
 
@@ -28,9 +29,10 @@ iniFile = ("config/T4UParsPD.ini")
 ini = pd.read_csv(iniFile, header="infer")
 guesscenterX = ini.loc[0,"x"]
 guesscenterY = ini.loc[0,"y"]
-centerZ = 0   #  ini.loc[0,"z"]    Go to a strongly defocussed z pos for Bias scan.
+centerZ = 5   #  ini.loc[0,"z"]    Go to a strongly defocussed z pos for Bias scan.
 width = ini.loc[0,"width"]
-N_samples = ini.loc[0,"precision"]
+N_samples = 100
+#N_samples = ini.loc[0,"precision"]
 
 
 #### mototr SNs need later

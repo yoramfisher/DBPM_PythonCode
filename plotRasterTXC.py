@@ -1,3 +1,7 @@
+#
+# History 
+# V 2.0 YF 16MAY2025
+
 from datetime import datetime
 from pytz import timezone
 import matplotlib.pyplot as plt
@@ -9,8 +13,13 @@ dt = datetime.now(tz)
 dtfor = (dt.strftime("%Y_%m_%d_%H-%M-%S"))
 
 cwd = os.getcwd()
+#
+#  set plot_Series = 2 , then re run with PS = 3
+#  2 is +20V,  3 is -20V
+#
 plot_series = 3; # 2 for on, 3 for off
 theVoltage = 50.0
+diamondID = '187'
 
 def plot_Raster(dSN):
         global plot_series
@@ -69,4 +78,12 @@ def plot_Raster(dSN):
         plt.savefig(str(rpltName))
         plt.close()
 
-plot_Raster(' 132 -20 V')
+#plot_Raster(' 132 -20 V')
+if plot_series == 2:
+    biasV = "+20"
+elif plot_series == 3:
+    biasV = "-20"
+else:
+    biasV = ""            
+        
+plot_Raster(f" {diamondID} {biasV}V")

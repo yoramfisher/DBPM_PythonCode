@@ -6,6 +6,8 @@ from BiasScan import *
 from plotRaster import *
 from plotHVscan import *
 from plotBScans import *
+import numpy as np 
+import pandas as pd 
 
 
 
@@ -15,13 +17,13 @@ def main(argv):
     if len(argv) >=2:
         
         if argv[0] == "all":
-            plot_Raster(argv[1], T4Upars[4])
+            plot_Raster(argv[1], T4UparsPD[4])
             plot_Raster(argv[1], T4Upars[5])
             plot_Bscan(argv[1])
             plot_HV(argv[1])
         elif argv [0] == "2d":
-            plot_Raster(argv[1], T4Upars[4])
-            plot_Raster(argv[1], T4Upars[5])
+            plot_Raster(argv[1], T4UparsPD[4])
+            plot_Raster(argv[1], T4UparsPD[5])
         elif argv [0] == "bias":
             plot_Bscan(argv[1])
         elif argv [0] == "line":

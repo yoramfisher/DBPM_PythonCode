@@ -81,7 +81,9 @@ class IPlottable:
             handleZSpecial = True
             
         elif self.cmd == "-raster":
-            raise Exception("Not Yet Implemented")      
+            #raise Exception("Not Yet Implemented")      
+            #TODO:   Make fancy by plotting the raster in real time
+            return
           
 
         if reset:

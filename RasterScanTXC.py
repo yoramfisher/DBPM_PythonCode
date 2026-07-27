@@ -18,19 +18,32 @@ import TXC_read
 import moveAxis
 import os
 import numpy as np
+import pandas as pd
 
 txc_obj = TXC_read.TXC_read();
 #
 # Edit values below
 #
 cwd = os.getcwd()
-T4Upars = np.loadtxt("T4UPars.ini",dtype = float, delimiter = None, comments = '%')
+iniFile = "config\T4UParsTXC.ini"
+## broke T4Upars = np.loadtxt("config\T4UParsTXC.ini",dtype = float, delimiter = None, comments = '%')
 
-guesscenterX = T4Upars[0]
-guesscenterY = T4Upars[1]
-width = T4Upars[2]
-N_samples = T4Upars[3]
-Vsupply = T4Upars[4]
+ini = pd.read_csv(iniFile, header="infer")
+guesscenterX = ini.loc[0,"x"]
+guesscenterY = ini.loc[0,"y"]
+
+width = ini.loc[0,"width"]
+height = ini.loc[0,"height"]
+stepSize = ini.loc[0,"stepSize"]
+N_samples = 1000* width/stepSize
+Vsupply = ini.loc[0,"s1v"]
+
+
+##guesscenterX = T4Upars[0]
+##guesscenterY = T4Upars[1]
+##width = T4Upars[2]
+##N_samples = T4Upars[3]
+##Vsupply = T4Upars[4]
 
 #make python recal values
 def initVal ():
@@ -289,7 +302,7 @@ if __name__ == "__main__":
    #
    #
    #  #debug
-   ## argv = ['this', 'read', '-loop']
+   argv = ['RasterScanTXC', '-raster', '20']
    #
    #
    #

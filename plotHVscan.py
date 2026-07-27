@@ -9,26 +9,26 @@ import matplotlib
 from matplotlib import pyplot as plt
 import numpy as np
 import os
-cwd = os.getcwd() + "txts" + "\\"
+cwd = os.getcwd() #+ "txts" + "\"
 tz = timezone("EST")
 dt = datetime.now(tz)
 dtfor = (dt.strftime("%Y_%m_%d_%H-%M-%S"))
 def plot_HV(dSN):
     # HSCAN *****************************
-    dat = np.loadtxt((cwd + r"\hscan.txt"), dtype = float, delimiter = None, comments = '%',skiprows = 5, )
+    dat = np.loadtxt((cwd + r"\txts\hscan.txt"), dtype = float, delimiter = None, comments = '%',skiprows = 5, )
     A = np.array(dat)[:,2]
     B = np.array(dat)[:,3]
     C = np.array(dat)[:,4]
     D = np.array(dat)[:,5]
 
     tCounts = np.abs(A + B + C + D )
-    CD = (np.abs(C + D)) / tCounts
-    AB = (np.abs(A + B)) / tCounts
+    BC = (np.abs(B + C)) / tCounts
+    AD = (np.abs(A + D)) / tCounts
 
 
     x = (np.array(dat)[:,0] - np.min(np.array(dat)[:,0]))
     #y = (np.array(dat)[:,1])
-    y = CD-AB
+    y = AD-BC
     figH = plt.figure()
     hPlot = figH.add_subplot(1,1,1)
     hPlot.plot(x, y, color ="blue")
@@ -45,18 +45,18 @@ def plot_HV(dSN):
 
     # VSCAN *****************************
 
-    datV = np.loadtxt((cwd +r"\vscan.txt"), dtype = float, delimiter = None, comments = '%',skiprows = 5,)
+    datV = np.loadtxt((cwd +r"\txts\vscan.txt"), dtype = float, delimiter = None, comments = '%',skiprows = 5,) 
     A = np.array(datV)[:,2]
     B = np.array(datV)[:,3]
     C = np.array(datV)[:,4]
     D = np.array(datV)[:,5]
 
     tCountsV = np.abs(A + B + C + D)
-    AD = (np.abs(A + D)) / tCountsV
-    BC = (np.abs(B + C)) / tCountsV
+    AB = (np.abs(A + B)) / tCountsV
+    CD = (np.abs(C + D)) / tCountsV
     x1 = np.array(datV)[:,1] - np.min(np.array(datV)[:,1])
     #y = (np.array(dat)[:,1])
-    y1 = AD-BC
+    y1 = AB-CD
 
     figV = plt.figure()
     vPlot = figV.add_subplot(1,1,1)
