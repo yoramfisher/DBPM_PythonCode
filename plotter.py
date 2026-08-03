@@ -26,12 +26,16 @@ def main(argv):
             plot_Raster(argv[1], T4UparsPD[5])
         elif argv [0] == "bias":
             plot_Bscan(argv[1])
+        # New JULY 28 2026 add a nnon-normalized Bias option    
+        elif argv [0] == "nnbias":
+            plot_Bscan_NN(argv[1])
+    
         elif argv [0] == "line":
             plot_HV(argv[1])
         else: 
-            print("try again but this time follow directions")
+            print("!Unrecognized option!")
     else:
-        print("Please try again with type of plot you want (all, 2d, bias, or line) and the device serial number with a space between the two like a good little boy or girl ")
+        print("USAGE:\n  Type one of: (all, 2d, bias, nnbias, or line) followed by the serial number.")
 
 #
 #

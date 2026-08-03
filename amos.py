@@ -6,7 +6,8 @@
 # V 2.0 YF 6/12/2024  - Major rewrite - keep motors and T4U open 
 # V 3.0 YF 10/10/24 Use pywinauto to control the XOS Utility Software, to turn off HV after a raster is complete.
 # V 3.1 YF 7/15/26  Bug fixes.
-
+# V 3.2 YF 7/30/26 - Code cleanup. Remove H and V scan normalization.
+#     7/31/26 - Add BiasScan into AMOS
 
 #  Add H, V, and R commands.
 # Write four values on one line, and remove LF so can update value w/o scrolling
@@ -17,6 +18,7 @@
 #  'H' run a Horizontal scan now, use the current X,Y,Z as center
 #  'V' run a vertical scan now, use the current X,Y,Z as center
 #  'R' run a raster scan now, use the current X,Y,Z as center
+#  'B' run a bias scan use the current X,Y,Z as center
 #########################
 # TODO: 
 # Bug - Center value seems to change on overnight Raster scan??
@@ -49,6 +51,7 @@ NUM_TO_AVE = 100
 # MAKE SURE THESE ARE SET TO ZERO FOR REAL DATA!
 TEST_WITH_DUMMY_MOTORS = 0
 TEST_WITH_DUMMY_T4U = 0
+
 
 
 USE_PYAUTOGUI = 1
@@ -134,7 +137,8 @@ class Controller(STU.IRunnable, STU.IPlottable):
         self.center = [None, None, None]
         self.scanner = None
         self.runBiasTwice = False
-        self.autoTurnOffBiasVoltage = False
+        self.autoTurnxrayVoltage = False
+
         
         if TEST_WITH_DUMMY_T4U:
             self.x = 0
@@ -264,11 +268,14 @@ class Controller(STU.IRunnable, STU.IPlottable):
         elif key == 'P':
             self.paused =  not self.paused
             self.handle_pause( self.paused) 
-            
+
+        # New 7/31/26 add in B option for a BiasScan
         elif ( key == 'H'  or  key == 'V' 
-              or key == 'R' or key == 'Z'):
+              or key == 'R' or key == 'Z' or 
+              key == 'B'):
             
-            self.write_to_config()     # Will also set center[]
+            if (key != 'B'):
+                self.write_to_config()     # Will also set center[]
 
             #self.paused = True
             #self.handle_pause( self.paused) 
@@ -279,11 +286,28 @@ class Controller(STU.IRunnable, STU.IPlottable):
             elif key == 'V':
                 cmd = "-vscan"    
                 moveBack = [0,1,0]
+            elif key == 'B':
+                cmd = "-bscan"    
+                moveBack = [0,0,1]
+                # The bias scan values are set at the top of this file.
+                biasini = pd.read_csv(self.bias_iniFile , header="infer")
+
+                startv = biasini.loc[0,"startv"]
+                endv   = biasini.loc[0,"endv"]
+                stepv  = biasini.loc[0,"stepv"]
+
+                args =  {"startv" : startv,
+                         "endv" : endv, 
+                         "stepv" : stepv}
+                print(f"Bias Scan using {startv} {endv} {stepv}")
+
+
+
             elif key == 'R':
                 cmd = "-raster" 
                 moveBack = [1,1,0]   
                 self.runBiasTwice = True
-                self.autoTurnOffBiasVoltage = True
+                self.autoTurnxrayVoltage = True
             elif key == 'Z':
                 cmd = "-zscan" 
                 moveBack = [1,0,1] 
@@ -301,6 +325,9 @@ class Controller(STU.IRunnable, STU.IPlottable):
                 self.cmd = cmd
                 self.bias = self.bias1V
                 self.args = args
+                self.SkipNormalize = True # New 7/30/26
+                self.IsIntensityMonitor = False # New 7/30/26 
+                # unset this for position monitor
                 if self.scanner == None:
                     self.scanner = RS.STScanner( self )
                 
@@ -317,7 +344,7 @@ class Controller(STU.IRunnable, STU.IPlottable):
             #self.paused = False
             #self.handle_pause( self.paused)  
             self.move_to_center( moveBack)
-            if  self.autoTurnOffBiasVoltage:
+            if  self.autoTurnxrayVoltage:
                 if USE_PYAUTOGUI:
                     print("USE_PYAUTOGUI is set. I am turning off the HV now. ")
                     TurnOffTheHighVoltage()
@@ -453,6 +480,7 @@ class Controller(STU.IRunnable, STU.IPlottable):
         print("Press 'x,y,z' to select a motor.   Press '1,2,3,4' to select step size of 1, 10, 100, 1000um")
         print("   Use '+/-' to move selected motor.")
         print("Press: ")
+        print("  B to run a Bias Scan from this XY position. Z will move back.")
         print("  C to set current position to be the new Center.")
         print("  c move to Center - as defined in config/T4UParsD.ini")
         print("  P to Pause / Unpause. When paused, motor and COM port are free'd")
@@ -584,7 +612,13 @@ if __name__ == "__main__":
            #TurnOffTheHighVoltage()
     
     iniFile = ("config/T4UParsPD.ini")
+    
+    
     C = Controller( iniFilename = iniFile )
+
+
+    C.bias_iniFile = "config/T4U_BiasScan.ini"
+
     C.open_motors()
     C.open_t4u()
     C.open_Rigol()

@@ -32,8 +32,8 @@ if USE_PYAUTOGUI:
 # Edit values below
 #
 # Bias Values.  Note that the actual values are (20-v)
-startv = 00.0 ##  0 is ~ 20v
-endv   = 40.0  ## is ~-20v
+startv = 10.79  ##  0 is ~ 20v
+endv   = 30.79  ## is ~-20v
 stepv  = 5
 
 NUM_OF_CYCLES = 100*2  # Taken at 2 per second. 100 = 50 seconds

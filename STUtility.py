@@ -48,20 +48,47 @@ class IPlottable:
             
         # plot based on scanType
         if self.cmd == "-hscan":  
+            ylabel = "Normalized Signal"
             x = arr[0]
             tCounts = A + B + C + D 
-            if tCounts:
-                y = ((A+D) - (B+C)) / tCounts # As per DataSheet formula! for 'x'
+            if (self.IsIntensityMonitor):
+                y = tCounts
+                ylabel = "Sum Signal"
+            else:    
+                if (self.SkipNormalize):
+                    y = ((A+D) - (B+C))
+                    ylabel = "A+D-(B+C)"
+                else:    
+                    if tCounts:
+                        y = ((A+D) - (B+C)) / tCounts # As per DataSheet formula! for 'x'
             xlabel = 'X mm'
-            ylabel = "Normalized Signal"
+
 
         elif self.cmd == "-vscan":  
+            ylabel = "Normalized Signal"
             x = arr[1]
             tCounts = A + B + C + D 
-            if tCounts:
-                y = ((A+B) - (C+D)) / tCounts # As per DataSheet formula! for 'y'
+            if (self.IsIntensityMonitor):
+                y = tCounts
+                ylabel = "Sum Signal"
+            else:
+                if (self.SkipNormalize):
+                    y = ((A+B) - (C+D))
+                    ylabel = "A+B-(C+D)"
+                else:    
+                    if tCounts:
+                        y = ((A+B) - (C+D)) / tCounts # As per DataSheet formula! for 'y'
             xlabel = 'Y (mm)'
-            ylabel = "Normalized Signal"
+            
+        elif self.cmd == "-bscan":  
+            ylabel = "Signal in nA"
+            x = arr[1]
+            if (self.IsIntensityMonitor):
+                y = A
+            else:   
+                y = A + B + C + D   
+            
+            xlabel = 'Volts ' 
 
         elif self.cmd == "-zscan":  
             x = arr[0]

@@ -22,6 +22,7 @@ import os
 import numpy as np
 import pandas as pd
 
+FIXED_POWER_SUPPLY_V = 20.78 #New.   Give more accurate voltage on plot.
 
 verbose =1
 
@@ -49,6 +50,7 @@ class STScanner:
         ini = pd.read_csv(self.iniFile, header="infer")
         self.centerX = ini.loc[0,"x"]
         self.centerY = ini.loc[0,"y"]
+        self.centerZ = ini.loc[0,"z"]
         
         self.width = ini.loc[0,"width"]
         self.height = ini.loc[0,"height"]
@@ -60,6 +62,7 @@ class STScanner:
         self.vscan = 0
         self.hscan = 0
         self.zscan = 0
+        self.bscan = 0
 
     
         self.startx = self.centerX  - (self.width/2.0)
@@ -74,6 +77,10 @@ class STScanner:
         self.startz = 0
         self.endz = 10
         self.stepz = 1
+
+        self.startv = 0
+        self.endv = 0
+        self.stepv = 0
 
 
 
@@ -111,8 +118,13 @@ class STScanner:
     def saveToDisk(self, x,y,vals):
         f = self.file
         if f:
-            s = "{:.3f} {:.3f} {:.3f} {:.3f} {:.3f} {:.3f}".\
-                format(x,y, vals[0],vals[1], vals[2], vals[3] )
+
+            if x is None:
+                s = "{:.3f} {:.3f} {:.3f} {:.3f} {:.3f}".\
+                format(y, vals[0],vals[1], vals[2], vals[3] )    
+            else:    
+                s = "{:.3f} {:.3f} {:.3f} {:.3f} {:.3f} {:.3f}".\
+                    format(x,y, vals[0],vals[1], vals[2], vals[3] )
             f.write( s + "\n" )
             f.flush() 
             os.fsync(f)
@@ -143,10 +155,40 @@ class STScanner:
 
         # TODO - read 100 or 1000 points, with shutter closed? maybe not here  - somewhere.
 
+
+
+    def scanBias(self):
+        pass
+
+    def toCurrent(self, counts, range):
+        """ Given raw CVounts - return nanoAmps
+            range is 0,1,2
+        """
+        # Resistor values are 5Meg, (5M || 15k) = 14955.13, and (5M || 47) = 46.99955
+        kGainResistors = [  5e6, 14955.13, 47, 0 ] # 3 is not valid
+        kVREF = 1.50 # Volts
+        fcalSlope = 1.0
+        fcalOffset = 0
+        kMAX_COUNTS = 524288.0
+
+        # 00 = Highest Gain (R = 5M)
+        # 01 = Mid Gain (R = 5M || 15k)
+        # 10 = Low Gain (R = 5M || 47)
+
+        adcResistor = kGainResistors[ range ]
+        maxAmpsPerPixel = kVREF / adcResistor
+
+        f = ( counts / kMAX_COUNTS) * maxAmpsPerPixel
+        nA = (f - fcalOffset)/fcalSlope    
+        return nA
+
+
+
     def scan( self):
         
         xmotor = self.controller.motors[0]
         ymotor = self.controller.motors[1]
+
 
         bScanning = True
         if self.hscan:
@@ -157,7 +199,24 @@ class STScanner:
             self.startx = self.centerX
             self.stepx = 0
             self.endx = self.startx-1
-        
+
+        elif self.bscan:
+            self.startz = self.centerZ + 5 # move 5mm away from bestZ to
+                                    # strongly defocus beam
+
+            vbias = self.startv
+            stepv = self.stepv
+            endv = self.endv
+            self.stepx = 0
+            self.stepy = 0
+            self.stepz = 0
+            #Move to the defocussed position
+            #
+            self.move_zmotor( self.startz )
+            #
+
+            
+
         x = self.startx
         y = self.starty
         z = self.startz
@@ -171,19 +230,34 @@ class STScanner:
             if self.controller.interrupted:
                 bScanning = False
                 break
-                
-            self.move_motors(x,y) 
+
+            if (self.stepx or self.stepy):
+                self.move_motors(x,y) 
             if self.zscan:
                 self.move_zmotor( z )
 
+            if self.bscan:
+                Rigol_SetVoltage(self.controller.Rigol_serialPort , vbias) 
+
             vals = T4U_read.readvlwc( self.controller.ser)
             ##vals = [ tvals["ch1"], tvals["ch2"], tvals["ch3"], tvals["ch4"] ]
-           
         
-            if self.zscan:
-                self.saveToDisk(x,z,vals)    
-            else:    
-                self.saveToDisk(x,y,vals)
+
+            if self.bscan:
+                v_actual = FIXED_POWER_SUPPLY_V - vbias
+                # hardcoded at range 0 - todo
+                val_amps = self.toCurrent( np.array(vals), 0) * 1e9 # convert to nA
+                self.saveToDisk(None, v_actual,val_amps)  
+                vbias += stepv
+                if vbias > endv:
+                     done = 1
+                     break
+
+            else:         
+                if self.zscan:
+                    self.saveToDisk(x,z,vals)    
+                else:    
+                    self.saveToDisk(x,y,vals)
 
 
             x += self.stepx
@@ -299,7 +373,7 @@ class STScanner:
 
     # controller should contain args, bias and cmd properties
     # Will default to use parameters in ini file
-    # but can ocverride values by defining a args object with startZ, endZ, startX, emdX, stepX params.
+    # but can override values by defining a args object with startZ, endZ, startX, emdX, stepX params.
     def scanner_ex (self):
         
         
@@ -326,6 +400,16 @@ class STScanner:
             elif k == "stepX": 
                 self.stepx = v
 
+            # New 7/31/26
+            elif k == "startv": 
+                self.startv = v
+            elif k == "endv": 
+                self.endv = v
+            elif k == "stepv": 
+                self.stepv = v
+
+
+
 
         if self.startz<0:
             self.startz = 0
@@ -335,6 +419,9 @@ class STScanner:
         print(f"RasterScan 12JUN2024 V 1.3.1.  Running {scanType} with {biasV}")
         print("   press 'q' to abort ")
         
+        #
+        # Hardcoded to set to range 0 which is highest gain.
+        #
         T4U_read.send( self.controller.ser, "wr 3 0", 1) 
         
         Rigol_SetVoltage(self.controller.Rigol_serialPort , biasV) 
@@ -351,6 +438,11 @@ class STScanner:
             elif scanType == "-hscan":
                 self.hscan = 1    
                 f = open("txts/hscan.txt", 'w')
+
+            elif scanType == "-bscan":
+                self.bscan = 1    
+                f = open("txts/bscan.txt", 'w')
+
             elif scanType == "-zscan":
                 self.zscan = 1
                 self.hscan = 1

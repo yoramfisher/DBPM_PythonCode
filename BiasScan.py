@@ -1,7 +1,8 @@
 #!/usr/bin/python
 #File: BiasScan.py
 # 5/6/22
-
+# v
+# 7/29/26 v 2.0
 
 from ast import Global
 from venv import create
@@ -19,10 +20,14 @@ import pandas as pd
 # Edit values below
 #
 # YF 7/15/26 - was 10,30.   Sn56 is wonky, extend to -20 +20. Was step size 0.1
-startv = 00.0 ## -5
-endv   = 40.0
-stepv  = 0.5
+startv = 14.79   # start at 6.0v
+endv   = 26.79   # end at -6v
+stepv  = .5     #1 # was 0.5
 
+# New For testing w/o any motor motion set this to 1
+SKIP_MOTOR_MOVE = 1
+
+#Actual voltage on diamond is 20.79- Korad_V
 path_to_file = 'txts/bscan.txt'
 
 iniFile = ("config/T4UParsPD.ini")
@@ -98,6 +103,9 @@ def saveToDisk(f, v,vals):
       print( s , end="") # debug info
 
     
+def scan_ex( fname, serialPort, vbias):
+   pass
+
 def scan( fname, serialPort):
    """
    fname is file
@@ -123,12 +131,26 @@ def scan( fname, serialPort):
 
 
    
+def amos_pipe( serRigol):
+   if serRigol:
+      ser = serRigol
+      f = open(path_to_file, 'w')
+      createHeader( f )
+      
+      scan( f, ser )
+      f.close()
+      ser.close()
+              
 #
 #
 #BWM add code to set motor to center
 def main(argv):
    print("Hello from Main")
-   move_motors(guesscenterX,guesscenterY) 
+   if SKIP_MOTOR_MOVE:
+      print("SKIP MOTOR MOVE because SKIP_MOTOR_MOVE is 1")
+      pass
+   else:
+      move_motors(guesscenterX,guesscenterY) 
    ser = RigolDP712.Rigol_tryConnect()
    if ser:
       f = open(path_to_file, 'w')
