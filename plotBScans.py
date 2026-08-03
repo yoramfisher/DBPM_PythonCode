@@ -19,6 +19,12 @@ FIXED_POWER_SUPPLY_V = 20.78 #New.   Give more accurate voltage on plot.
 # Set to true to only plot ChA, otherwise plots Sum of A-D
 IS_INTENSITY_MONITOR = True
 
+#CLASSIC DATA. If you use python nnbias sn on bscan data taken before 8/3/26
+# it will not subtract the fixed power supply, and show the bias flipped.
+# Enable below only if loading older data
+CLASSIC_DATA_MODE = False
+
+
 
 cwd = os.getcwd()
 tz = timezone("EST")
@@ -103,8 +109,13 @@ def plot_Bscan_NN (dSN):
     filename = cwd + r"\txts\bscan.txt"
     dat = open_file( filename)
     
-    #x = (np.array(dat)[:,0] -FIXED_POWER_SUPPLY_V) * -1  # new 7/15/26
-    x = np.array(dat)[:,0]   # new 8/3/26 The data file is already in correct voltage
+    # bscans taken before 8/3/26 need this enabled for plotting
+    # normalized scans!
+    if CLASSIC_DATA_MODE:
+        print("Classic Data Mode is Enabled.")
+        x = FIXED_POWER_SUPPLY_V - np.array(dat)[:,0]   # new 7/15/26
+    else:    
+        x = np.array(dat)[:,0]   # new 8/3/26 The data file is already in correct voltage
        # units. No need to subtract the fixed power supply voltage.
 
     # test in progress tCounts = (np.array(dat)[:,1] + np.array(dat)[:,2] + np.array(dat)[:,3] + np.array(dat)[:,4])
