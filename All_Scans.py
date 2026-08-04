@@ -1,5 +1,8 @@
 #created 07/19/2022 BWM 
 #program to run all scans needed for diamond report in one go
+#
+# Sorry I think this is broken.
+# You have to use AMOS and use 'H', 'V', 'B' lastly and 'R'  and don't forget trscan also.
 #########################
 from T4U_read import*
 import moveAxis
