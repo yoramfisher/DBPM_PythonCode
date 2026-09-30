@@ -11,11 +11,14 @@ import sys
 #  GLOBALS
 #
 
+VERBOSE=True
 MAX_CLIP_VAL = 1.0
 SHOW_THE_STREETS = 0
 CHAN1_ONLY = False
-SHOW_FILE_INFO=True
-
+FIXED_POWER_SUPPLY_V = 20.79 #New.   Give more accurate voltage on plot.
+# If you are using older raster data when we used to use 0 and 40v, then you can temporarily change
+# this variable to 20, such that 0 maps to +20 and 40 maps to -20 as it used to.
+# Going forward, we use 0.79 and 39.79 which maps to exacty +20 and -20 respectively.
 
 tz = timezone("EST")
 dt = datetime.now(tz)
@@ -25,6 +28,8 @@ cwd = os.getcwd() + "\\txts\\"   # Yf New 4/11/25
 
 
 def plot_Raster(dSN,volts, tMax=None, filepath = None):
+    global cwd
+
     if filepath:
         cwd = filepath + "\\"
         
@@ -149,7 +154,7 @@ def plot_Raster_ex(dSN,volts, tMax=None, filepath = None):
     f = np.loadtxt(cwd + "raster"+ str(volts) +".txt", dtype = float,comments="%", delimiter=None, skiprows = 5)
 
 
-    if SHOW_FILE_INFO:
+    if VERBOSE:
         print(len(f))
     
     # normal

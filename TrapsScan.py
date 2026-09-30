@@ -32,11 +32,11 @@ if USE_PYAUTOGUI:
 # Edit values below
 #
 # Bias Values.  Note that the actual values are (20-v)
-startv = 10.79  ##  0 is ~ 20v
-endv   = 30.79  ## is ~-20v
+startv = 0.79  ##  0 is ~ 20v
+endv   = 39.79  ## is ~-20v
 stepv  = 5
 
-NUM_OF_CYCLES = 100*2  # Taken at 2 per second. 100 = 50 seconds
+NUM_OF_CYCLES = 30 #100*2  # Taken at 2 per second. 100 = 50 seconds
 
 path_to_file = 'txts/trscan.txt'
 
@@ -91,9 +91,9 @@ def ToggleTheShutter():
 
 #### mototr SNs need later
 
-motorX = '80861709'
-motorY = '80861770'
-motorZ = '80861765'
+#motorX = '80861709'
+#motorY = '80861770'
+#motorZ = '80861765'
 verbose = 0
 # def move_motors(x,y):
 #    xmotor = moveAxis.setup(motorX)

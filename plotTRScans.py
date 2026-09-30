@@ -13,16 +13,16 @@ import numpy as np
 import os
 
 
-FIXED_POWER_SUPPLY_V = 20.78 #New.   Give more accurate voltage on plot.
+FIXED_POWER_SUPPLY_V = 20.79 #New.   Give more accurate voltage on plot.
 
 # Set to true to only plot ChA, otherwise plots Sum of A-D
-IS_INTENSITY_MONITOR = True
+IS_INTENSITY_MONITOR = False
 
 #CLASSIC DATA. If you use python nnbias sn on bscan data taken before 8/3/26
 # it will not subtract the fixed power supply, and show the bias flipped.
 # Enable below only if loading older data
 CLASSIC_DATA_MODE = False
-
+VERBOSE=True
 
 
 cwd = os.getcwd()
@@ -81,11 +81,20 @@ def plot_TRscan (dSN):
     dat = np.loadtxt((cwd + r"\txts\trscan.txt"), dtype = float, delimiter = None, comments = '%',skiprows = 5,)
 
     bias_voltage = FIXED_POWER_SUPPLY_V - np.array(dat)[:,0] 
+    if VERBOSE:
+        print("Reading input file: " + cwd + r"\txts\trscan.txt" )
+        print(f"  Bias Voltage: {sorted(set(bias_voltage))}")    
+        if IS_INTENSITY_MONITOR:
+            print("Intensity Monitor Mode! Only plotting CHA")          
     
     x = np.arange(len(dat))
 
     shut = np.array(dat)[:,1]
     tCounts = (np.array(dat)[:,2] + np.array(dat)[:,3] + np.array(dat)[:,4] + np.array(dat)[:,5])
+    if IS_INTENSITY_MONITOR:
+        tCounts = np.array(dat)[:,2] 
+    else:
+        tCounts = (np.array(dat)[:,2] + np.array(dat)[:,3] + np.array(dat)[:,4] + np.array(dat)[:,5])
     ## fMax =  np.mean(np.abs(tCounts)) + np.std(np.abs(tCounts))
     y = tCounts  ## /fMax
     #y = tCounts/np.max(tCounts) 

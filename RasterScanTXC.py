@@ -88,7 +88,8 @@ path_to_file = ''
 #  Important that these serial numbers match the axes.
 # 
 motorX = '80861709'
-motorY = '80861770'
+#motorY = '80861770'   # old motor
+motorY = '27274488'   # The higher load vertical motor SEP2026
 motorZ = '80861765'
 
 
@@ -179,7 +180,7 @@ def scan( fname):
     global txc_obj
     # open up and 'talk to motors
     xmotor = moveAxis.setup(motorX)
-    ymotor = moveAxis.setup(motorY)
+    ymotor = moveAxis.setup(motorY, model="KDC101")
 
     bScanning = True
     if hscan:

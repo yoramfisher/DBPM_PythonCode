@@ -22,7 +22,7 @@ import os
 import numpy as np
 import pandas as pd
 
-FIXED_POWER_SUPPLY_V = 20.78 #New.   Give more accurate voltage on plot.
+FIXED_POWER_SUPPLY_V = 20.79 #New.   Give more accurate voltage on plot.
 
 verbose =1
 

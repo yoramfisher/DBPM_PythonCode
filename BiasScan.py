@@ -24,8 +24,14 @@ startv = 14.79   # start at 6.0v
 endv   = 26.79   # end at -6v
 stepv  = .5     #1 # was 0.5
 
+# YF 9/23/26 - was 10,30.   Sn56 is wonky, extend to -20 +20. Was step size 0.1
+startv = 0.79   # start at 20v
+endv   = 39.79   # end at -20v
+stepv  = 1     #1 # was 0.5
+
+
 # New For testing w/o any motor motion set this to 1
-SKIP_MOTOR_MOVE = 1
+SKIP_MOTOR_MOVE = 0
 
 #Actual voltage on diamond is 20.79- Korad_V
 path_to_file = 'txts/bscan.txt'
@@ -40,20 +46,26 @@ N_samples = 100
 #N_samples = ini.loc[0,"precision"]
 
 
-#### mototr SNs need later
+#### motor SNs need later
 
 motorX = '80861709'
-motorY = '80861770'
+#motorY = '80861770'   # old motor
+motorY = '27274488'   # The higher load vertical motor SEP2026
 motorZ = '80861765'
-verbose = 0
+verbose = 1
+
+"""
+   Note this routine moves the zmotor to global centerZ
+"""
 def move_motors(x,y):
    xmotor = moveAxis.setup(motorX)
-   ymotor = moveAxis.setup(motorY)
+   ymotor = moveAxis.setup(motorY, model="KDC101")
    theAxisToMoveSN = motorZ
    zmotor = moveAxis.setup(theAxisToMoveSN)
    moveAxis.move(zmotor,centerZ)
    if verbose:
-        print("X,Y:",  "{:.3f}".format(x), "{:.3f}".format(y) ) 
+        print("X,Y,Z:",  "{:.3f}".format(x), "{:.3f}".format(y), "{:.3f}".format(centerZ) ) 
+
    moveAxis.move(xmotor,x)
    moveAxis.move(ymotor,y)
 

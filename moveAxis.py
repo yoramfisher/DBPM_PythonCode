@@ -23,7 +23,8 @@ Usage ~ [X|Y|Z] abs_pos_in_mm [-verbose]
 #  Important that these serial numbers match the axes.
 # 
 motorX = '80861709'
-motorY = '80861770'
+# old motor motorY = '80861770'
+motorY = '27274488'   # The higher load vertical motor SEP2026
 motorZ = '80861765'
 
 
@@ -107,10 +108,10 @@ def move(motor,  pos):
 
 
 
-def trysetup( sn ):
+def trysetup( sn , model="KST101"):
     for nTries in range(10):
         try:
-            return setup(sn)
+            return setup(sn, model)
         except Exception as e:        
             print("oops exception")    
             time.sleep(.5)
@@ -118,20 +119,34 @@ def trysetup( sn ):
     raise Exception(f"**** !! I Give up. Could not open motor {sn} !! *** ")        
         
         
-def setup( sn ):
+def setup( sn, model="KST101" ):
     """ Returns motor
     """
     # ensure that the Kinesis folder is available on PATH
-    os.environ['PATH'] += os.pathsep + 'C:/Program Files/Thorlabs/Kinesis'
+    # Ensure Kinesis path is set
+    kinesis_path = r"C:\Program Files\Thorlabs\Kinesis"
+    if kinesis_path not in os.environ["PATH"]:
+        os.environ["PATH"] += os.pathsep + kinesis_path
 
+    # Map models to their respective Kinesis DLLs
+    dll_map = {
+        "KST101": "SDK::Thorlabs.MotionControl.KCube.StepperMotor.dll",
+        "KDC101": "SDK::Thorlabs.MotionControl.KCube.DCServo.dll",
+    }
+
+    model_upper = model.upper()
+    if model_upper not in dll_map:
+        raise ValueError(
+            f"Unsupported model '{model}'. Supported models: {list(dll_map.keys())}"
+        )
     # rather than reading the EquipmentRecord from a database we can create it manually
     record = EquipmentRecord(
         manufacturer='Thorlabs',
-        model='KST101',
+        model=model_upper,
         serial= sn,  # update the serial number for your KST101
         connection=ConnectionRecord(
             backend=Backend.MSL,
-            address='SDK::Thorlabs.MotionControl.KCube.StepperMotor.dll',
+            address=dll_map[model_upper],
         ),
     )
      # avoid the FT_DeviceNotFound error

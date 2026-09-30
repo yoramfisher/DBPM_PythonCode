@@ -14,7 +14,7 @@ import os
 # 7/28/2026
 # v 2.0 - Add a non-normalized Bias Scan option
 
-FIXED_POWER_SUPPLY_V = 20.78 #New.   Give more accurate voltage on plot.
+FIXED_POWER_SUPPLY_V = 20.79 #New.   Give more accurate voltage on plot.
 
 # Set to true to only plot ChA, otherwise plots Sum of A-D
 IS_INTENSITY_MONITOR = True

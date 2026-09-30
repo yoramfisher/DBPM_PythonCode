@@ -8,7 +8,9 @@
 # V 3.1 YF 7/15/26  Bug fixes.
 # V 3.2 YF 7/30/26 - Code cleanup. Remove H and V scan normalization.
 #     7/31/26 - Add BiasScan into AMOS
-
+#
+# V 3.3 YF 9/28/26 - Incorporate the new y axis motor w high load capability
+# 
 #  Add H, V, and R commands.
 # Write four values on one line, and remove LF so can update value w/o scrolling
 # Add X,Y,Z to select motor to move.   1,2,3 to select step size, use +/- to move selected motor
@@ -57,10 +59,13 @@ TEST_WITH_DUMMY_T4U = 0
 USE_PYAUTOGUI = 1
 
 
-STEPS_PER_MM = 2.1739e6
+STEPS_PER_MM = [2.1739e6, 34555, 2.1739e6]   
+#                ^KST101   ^KDC101   ^KST101
+
+
 
 if TEST_WITH_DUMMY_MOTORS:
-    STEPS_PER_MM = 100
+    STEPS_PER_MM = [100, 100, 100]
 
 if USE_PYAUTOGUI:
     import pyautogui
@@ -138,6 +143,7 @@ class Controller(STU.IRunnable, STU.IPlottable):
         self.scanner = None
         self.runBiasTwice = False
         self.autoTurnxrayVoltage = False
+        self.currentStepSizeIndex = 0
 
         
         if TEST_WITH_DUMMY_T4U:
@@ -241,9 +247,13 @@ class Controller(STU.IRunnable, STU.IPlottable):
             
 
     def handle_keys(self):    
-        key = self.keypressed    
+        key = self.keypressed  
+        lStepsPerMM = STEPS_PER_MM[ self.selectedMotor ]  
         moveBack = None
         args = {}
+        scalar = [.001, .01, 0.1, 1.0]
+
+        myContinue = False
         if key == 'q':
             self.interrupted = True
         elif key == 'x':
@@ -252,14 +262,29 @@ class Controller(STU.IRunnable, STU.IPlottable):
             self.selectedMotor = 1
         elif key == 'z':
             self.selectedMotor = 2
-        elif key == '1':
-            self.stepSize = STEPS_PER_MM * 0.001  # 1 um
+
+        else:
+            myContinue = True    
+
+        if not myContinue:
+            return  # escape out here if processed key already
+                
+        lStepsPerMM = STEPS_PER_MM[ self.selectedMotor ]  
+        self.stepSize = lStepsPerMM * scalar[ self.currentStepSizeIndex]
+
+        
+        if key == '1':
+            self.currentStepSizeIndex = 0
+        
         elif key == '2':
-            self.stepSize = STEPS_PER_MM * 0.01
+            self.currentStepSizeIndex = 1
+        
         elif key == '3':
-            self.stepSize = STEPS_PER_MM * 0.1
+            self.currentStepSizeIndex = 2
+        
         elif key == '4':
-            self.stepSize = STEPS_PER_MM          # 1 mm
+            self.currentStepSizeIndex = 3
+        
 
         elif key == '+':
             self.move_motor(self.selectedMotor, self.stepSize)
@@ -299,7 +324,9 @@ class Controller(STU.IRunnable, STU.IPlottable):
                 args =  {"startv" : startv,
                          "endv" : endv, 
                          "stepv" : stepv}
-                print(f"Bias Scan using {startv} {endv} {stepv}")
+                if VERBOSE:
+                    print(f"Reading Scan voltages from: {self.bias_iniFile}")
+                    print(f"   Bias Scan using: {startv}, {endv}, {stepv};       ")
 
 
 
@@ -447,7 +474,7 @@ class Controller(STU.IRunnable, STU.IPlottable):
             self.motors[2] = DummyMotor('Y')
         else:   
             self.motors[0] = moveAxis.trysetup( moveAxis.motorX)
-            self.motors[1] = moveAxis.trysetup( moveAxis.motorY)
+            self.motors[1] = moveAxis.trysetup( moveAxis.motorY, model="KDC101")
             self.motors[2] = moveAxis.trysetup( moveAxis.motorZ)
 
     def close_motors(self):
@@ -582,26 +609,32 @@ class Controller(STU.IRunnable, STU.IPlottable):
 # in the X-BEAM App
 #         
 def TurnOffTheHighVoltage():
-    # Activate the window (bring it to the foreground)
-    window = gw.getWindowsWithTitle("X-BEAM Uility Version 0.92")[0]  # sic
-    window.activate()  # Activate the window
+    while True:
+        try:
+            # Activate the window (bring it to the foreground)
+            window = gw.getWindowsWithTitle("X-BEAM Uility Version 0.92")[0]  # sic
+            window.activate()  # Activate the window
 
-    # Wait for the window to be active (with a small delay to ensure it's activated)
-    time.sleep(1)
-
-    
-    # Set coordinate mode to client area
-    # pyautogui operates in screen coordinates by default, so we can calculate the client area coordinates relative to the window
-
-    # Move the mouse to the desired coordinates relative to the client area
-    window_left, window_top = window.left, window.top
-    client_x, client_y = 197, 340  # Client area coordinates
-    pyautogui.moveTo(window_left + client_x, window_top + client_y)  # Move mouse to the client area position
-
-    # Click at the current mouse position
-    pyautogui.click()
+            # Wait for the window to be active (with a small delay to ensure it's activated)
+            time.sleep(1)
 
             
+            # Set coordinate mode to client area
+            # pyautogui operates in screen coordinates by default, so we can calculate the client area coordinates relative to the window
+
+            # Move the mouse to the desired coordinates relative to the client area
+            window_left, window_top = window.left, window.top
+            client_x, client_y = 197, 340  # Client area coordinates
+            pyautogui.moveTo(window_left + client_x, window_top + client_y)  # Move mouse to the client area position
+
+            # Click at the current mouse position
+            pyautogui.click()
+            return
+
+        except Exception as e:
+            print(f"Acck! {e} \n I cant find the xbeam window. Please make it front most:")
+            time.sleep(5)  # repeat loop forever
+
 #
 #
 #
