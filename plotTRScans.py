@@ -24,6 +24,11 @@ IS_INTENSITY_MONITOR = False
 CLASSIC_DATA_MODE = False
 VERBOSE=True
 
+DATA_PER_SECOND = 2 # 2 is 2 Hz caq rate.
+#
+#
+
+
 
 cwd = os.getcwd()
 tz = timezone("EST")
@@ -87,7 +92,7 @@ def plot_TRscan (dSN):
         if IS_INTENSITY_MONITOR:
             print("Intensity Monitor Mode! Only plotting CHA")          
     
-    x = np.arange(len(dat))
+    x = np.arange(len(dat))  / DATA_PER_SECOND
 
     shut = np.array(dat)[:,1]
     tCounts = (np.array(dat)[:,2] + np.array(dat)[:,3] + np.array(dat)[:,4] + np.array(dat)[:,5])
@@ -134,15 +139,21 @@ def plot_TRscan (dSN):
 
         # --- Formatting ---
         ax.set_ylabel("Signal (Counts)")
-        ax.set_xlabel("Time / Index")
+        ax.set_xlabel("Time  (s)")
         ax.set_title("Trap Scan. Vary Bias and Open/Close the Shutter")
 
+        label1 = "Shutter Open"
+        label2 = "Shutter Closed"
+        if oops_they_are_flipped:
+            label1 = "Shutter Closed"
+            label2 = "Shutter Open" 
+            
         # Optional: Custom Legend
         from matplotlib.patches import Patch
         legend_elements = [
             ax.get_lines()[0],
-            Patch(facecolor="darkblue", alpha=0.3, label="Shutter Open"),
-            Patch(facecolor="lightblue", alpha=0.3, label="Shutter Closed")
+            Patch(facecolor="darkblue", alpha=0.3, label=label1),
+            Patch(facecolor="lightblue", alpha=0.3, label=label2)
         ]
         ax.legend(handles=legend_elements, loc="upper right")
 
@@ -221,5 +232,6 @@ def toCurrent(counts, range):
 
 if __name__ == "__main__":
     print("Start.")
-    
+    oops_they_are_flipped = True
+        
     plot_TRscan("12345")
